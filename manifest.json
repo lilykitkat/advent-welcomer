@@ -23,7 +23,8 @@
     "event_subscriptions": {
       "bot_events": [
         "message.channels",
-        "member_joined_channel"
+        "member_joined_channel",
+        "member_left_channel"
       ]
     },
     "org_deploy_enabled": false,

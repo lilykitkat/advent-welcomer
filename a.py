@@ -132,7 +132,6 @@ def handle_msg(message, say, client):
 
 @app.event("member_joined_channel")
 def handle_member_joined(event, client):
-    print(event)
     if event["channel"]!="C0CTCBRPYEB": return
     client.chat_postMessage(
             channel=event["channel"],
@@ -148,6 +147,28 @@ def handle_member_joined(event, client):
                         {
                             "type": "mrkdwn",
                             "text": "*not actually agentic"
+                            }
+                        ]
+                    }
+                ]
+            )
+@app.event("member_left_channel")
+def handle_member_left(event, client):
+    if event["channel"]!="C0CTCBRPYEB": return
+    client.chat_postMessage(
+            channel=event["channel"],
+            text=f"bye, <@{event['user']}>!",
+            blocks=[
+                {
+                    "type": "markdown",
+                    "text": f"bye, <@{event['user']}>!"
+                    },
+                {
+                    "type": "context",
+                    "elements": [
+                        {
+                            "type": "mrkdwn",
+                            "text": f"<@{event['user']}> has left the channel."
                             }
                         ]
                     }
