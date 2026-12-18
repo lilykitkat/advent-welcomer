@@ -22,7 +22,8 @@
   "settings": {
     "event_subscriptions": {
       "bot_events": [
-        "message.channels"
+        "message.channels",
+        "member_joined_channel"
       ]
     },
     "org_deploy_enabled": false,
