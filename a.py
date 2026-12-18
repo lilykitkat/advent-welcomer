@@ -20,7 +20,10 @@ apikey=os.environ["HCAI_TOKEN"]
 if not apikey:
     print("no hcai token")
     exit()
+test_image="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAYAAABw4pVUAAAACXBIWXMAAAsTAAALEwEAmpwYAAADzklEQVR4nO2Y6U7jMBSFef83KJsAAapQSwGx70sFpSDEVtaeZ/HoWLhK0pRFdDRn4Pz4BLHrxL7f9c0yAiAYyDDyrydgYCEQxkKghYVACwuBFhYCLSwEWlgItLAQaGEh0MJCoIWFQAsLgRYWAi0sBFpYCLSwEGhhIdDCQqCFhUALC4EWFgItLARaWAi0sBBoYSHQwkKghYVACwuBFhYCLSwEWlgItLAQaGEh0MJCoIWFQAsLgRYWAi0sBFpYCLSwEGhhIdDCQvALhHS73fD09BT/lvU/PDyE+/v7geMfHx9j/6Dx3+X5+Tm8vLyU9nHevPbr62tpP8exf9B4OSFcbK1WC5VKJZydneX6uJBqtRr7yOzsbLi+vs4Fo/Y2lkxPT4d2uz3U+e3u7sZzr66u9iUR20ZHR2P/xMREODk5yf1me3s7jI2Nxf7x8fF4LmkhDDiDnAKaFcIFz8/PxwUdHByEZrMZJicnw9TUVJTI39Tr9RiQnZ2dcHp6GoVw4e/tps/CjF9ZWenNrShkc3Oz1855p8S5vLyM/YeHh/F4cXExtFqtXuJwHZJCuIUZXAZ5eXm5TwgznW0bGxu9tqOjo9jGv3d3d/H/RqPR6z8/P49tDFbxetxNa2trudJBiaRsfpwTZa+vr/cJ4TkonsmUTS7+jknC45mZmbi2VMrSmLm5OU0hhJnDhaRAZ4Vwu7MtW4LSopeWlmJ5qFQq4fj4OLerGERma/FaHMsEWFhYiMGhiLS7yuZ2c3MTr93pdPqEXF1dxTbKyo6hIJYu3vPS7sj2p13C5JAUUsz8rBAGgG3ZewYDyTYGNdX2VquVOxezkqWr7DrcVZTCUkgZlP7R3MqEcJ5sK94TOK9UtsrKXCqBt7e3FoI39vf34ziWlM88+VjIXypZeLtnpPtCtnx9VcivLFkXFxdDvam32+3cPSOVLwbpq0J+7E2dmcSStLW1FRfDcsJjLuI7j72dTqfvWhxTfE+glEHvLQwg55IkM9t5zJfQH/nYm63nRdJ7BAP70YthvV7PvRhyZw1jbnzKKpsbA132Yshk+ejFcG9vb6gyhi6EO4FBLVL8BMKdVJb1yIgZ9qeT9DmnSPETCXfee9f+7z6dGFgIfhAWAi0sBFpYCLSwEGhhIdDCQqCFhUALC4EWFgItLARaWAi0sBBoYSHQwkKghYVACwuBFhYCLSwEWlgItLAQaGEh0MJCoIWFQAsLgRYWAi0sBFpYCLSwEGhhIdDCQqCFhUALC4EWFgItLARaWAi0sBBoYSHQwkKghYVACwuBFhYCLSwEWvwBvp5lf+N7iLMAAAAASUVORK5CYII="
 def gen_image_url( prompt: str, resolution: str = "1K", aspect_ratio: str = "1:1") -> str:
+    if "<test>" in prompt.lower():
+        return test_image
     r = requests.post(
             "https://ai.hackclub.com/proxy/v1/chat/completions",
             headers={"Authorization": f"Bearer {apikey}"},
@@ -68,6 +71,9 @@ Image generation:
 - Image models are bad at text. Only include text in the image if the user asks for it, and put the exact words in quotes.
 - If the user asks for changes to a previous image, write a complete new prompt that includes the changes. Don't write only the difference.
 - Don't generate images of real people, copyrighted characters, sexual content, or gore. If asked, say so briefly and offer an alternative.
+- If the user asks to generate "the tagged test image", include <test></test> inside the tags. So if the user asks for the tagged test image, you can output:
+Here's your test image! <image_prompt><test></test></image_prompt>
+- Don't include the test tags unless the user explicitly asks for "the tagged test image".
 
 Slack formatting (use Slack mrkdwn, not Markdown):
 - *bold*, _italic_, ~strikethrough~, `inline code`, and ```code blocks```
@@ -120,7 +126,7 @@ def handle_msg(message, say, client):
             content=base64.b64decode(data),
             filename=f"image.{ext}",
             alt_txt=img[:1000],
-            initial_comment="Here's your image!",
+            initial_comment="",
             )
 
 
