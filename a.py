@@ -21,9 +21,7 @@ if not apikey:
     print("no hcai token")
     exit()
 test_image="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAYAAABw4pVUAAAACXBIWXMAAAsTAAALEwEAmpwYAAADzklEQVR4nO2Y6U7jMBSFef83KJsAAapQSwGx70sFpSDEVtaeZ/HoWLhK0pRFdDRn4Pz4BLHrxL7f9c0yAiAYyDDyrydgYCEQxkKghYVACwuBFhYCLSwEWlgItLAQaGEh0MJCoIWFQAsLgRYWAi0sBFpYCLSwEGhhIdDCQqCFhUALC4EWFgItLARaWAi0sBBoYSHQwkKghYVACwuBFhYCLSwEWlgItLAQaGEh0MJCoIWFQAsLgRYWAi0sBFpYCLSwEGhhIdDCQvALhHS73fD09BT/lvU/PDyE+/v7geMfHx9j/6Dx3+X5+Tm8vLyU9nHevPbr62tpP8exf9B4OSFcbK1WC5VKJZydneX6uJBqtRr7yOzsbLi+vs4Fo/Y2lkxPT4d2uz3U+e3u7sZzr66u9iUR20ZHR2P/xMREODk5yf1me3s7jI2Nxf7x8fF4LmkhDDiDnAKaFcIFz8/PxwUdHByEZrMZJicnw9TUVJTI39Tr9RiQnZ2dcHp6GoVw4e/tps/CjF9ZWenNrShkc3Oz1855p8S5vLyM/YeHh/F4cXExtFqtXuJwHZJCuIUZXAZ5eXm5TwgznW0bGxu9tqOjo9jGv3d3d/H/RqPR6z8/P49tDFbxetxNa2trudJBiaRsfpwTZa+vr/cJ4TkonsmUTS7+jknC45mZmbi2VMrSmLm5OU0hhJnDhaRAZ4Vwu7MtW4LSopeWlmJ5qFQq4fj4OLerGERma/FaHMsEWFhYiMGhiLS7yuZ2c3MTr93pdPqEXF1dxTbKyo6hIJYu3vPS7sj2p13C5JAUUsz8rBAGgG3ZewYDyTYGNdX2VquVOxezkqWr7DrcVZTCUkgZlP7R3MqEcJ5sK94TOK9UtsrKXCqBt7e3FoI39vf34ziWlM88+VjIXypZeLtnpPtCtnx9VcivLFkXFxdDvam32+3cPSOVLwbpq0J+7E2dmcSStLW1FRfDcsJjLuI7j72dTqfvWhxTfE+glEHvLQwg55IkM9t5zJfQH/nYm63nRdJ7BAP70YthvV7PvRhyZw1jbnzKKpsbA132Yshk+ejFcG9vb6gyhi6EO4FBLVL8BMKdVJb1yIgZ9qeT9DmnSPETCXfee9f+7z6dGFgIfhAWAi0sBFpYCLSwEGhhIdDCQqCFhUALC4EWFgItLARaWAi0sBBoYSHQwkKghYVACwuBFhYCLSwEWlgItLAQaGEh0MJCoIWFQAsLgRYWAi0sBFpYCLSwEGhhIdDCQqCFhUALC4EWFgItLARaWAi0sBBoYSHQwkKghYVACwuBFhYCLSwEWvwBvp5lf+N7iLMAAAAASUVORK5CYII="
-def gen_image_url( prompt: str, resolution: str = "1K", aspect_ratio: str = "1:1") -> str:
-    if "<test>" in prompt.lower():
-        return test_image
+def gen_image_hcai(prompt: str) -> str:
     r = requests.post(
             "https://ai.hackclub.com/proxy/v1/chat/completions",
             headers={"Authorization": f"Bearer {apikey}"},
@@ -32,15 +30,43 @@ def gen_image_url( prompt: str, resolution: str = "1K", aspect_ratio: str = "1:1
                 "messages": [{"role": "user", "content": prompt}],
                 "modalities": ["image", "text"],
                 "max_tokens" : 4096,
-                "image_config": {"aspect_ratio": aspect_ratio, "image_size": resolution},
+                "image_config": {"aspect_ratio": "1:1", "image_size": "1K"},
                 },
             timeout=120,
             )
     if not r.ok:
-        raise RuntimeError(f"OpenRouter {r.status_code}: {r.text}")
+        raise RuntimeError(f"HCAI {r.status_code}: {r.text}")
     return r.json()["choices"][0]["message"]["images"][0]["image_url"]["url"]
+def gen_image_cloudflare(prompt: str) -> str:
+    # read here so a missing key only breaks the fallback, not the whole bot
+    account=os.environ.get("CLOUDFLARE_ACCOUNT_ID")
+    token=os.environ.get("CLOUDFLARE_API_TOKEN")
+    if not account or not token:
+        raise RuntimeError("Cloudflare keys not set")
+    r = requests.post(
+            f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{fallback_img_model}",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"prompt": prompt[:2048]}, # the model rejects longer prompts
+            timeout=120,
+            )
+    if not r.ok:
+        raise RuntimeError(f"Cloudflare {r.status_code}: {r.text}")
+    return "data:image/jpeg;base64,"+r.json()["result"]["image"]
+def gen_image_url(prompt: str) -> str:
+    if "<test>" in prompt.lower():
+        return test_image
+    try:
+        return gen_image_hcai(prompt)
+    except Exception as e:
+        print("hcai image failed, trying cloudflare:", repr(e))
+        hcai_error=e
+    try:
+        return gen_image_cloudflare(prompt)
+    except Exception as e:
+        raise RuntimeError(f"{hcai_error!r}\n{e!r}")
 model="meta/muse-ember-1.1"
 img_model="google/gemini-3.1-flash-lite-image"
+fallback_img_model="@cf/black-forest-labs/flux-1-schnell"
 past_few_msgs=deque(maxlen=50)
 msglock=threading.Lock()
 system = [{"role": "system", "content": """
