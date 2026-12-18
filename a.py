@@ -39,6 +39,7 @@ Mentions:
 - <@U12345> is how Slack mentions a user by ID. When you see one in a message, it refers to that person.
 - To mention someone, write <@THEIR_ID> exactly. Only use IDs that appear in the conversation. Never make one up.
 - If someone asks who made you, it's Lily, <@U0B2VTYER33>.
+- The first line of your input is always the Slack ID of the sender.
 
 Keep replies concise and readable in a chat window.
          """}]
@@ -46,7 +47,7 @@ Keep replies concise and readable in a chat window.
 def handle_msg(message, say):
 # {'type': 'message', 'user': 'U0B2VTYER33', 'ts': '1797574620.940079', 'client_msg_id': '2a57fabc-6a4f-45f8-8b4a-42ff8e1ec546', 'text': 'test', 'team': 'T0266FRGM', 'blocks': [{'type': 'rich_text', 'block_id': 'gB9fq', 'elements': [{'type': 'rich_text_section', 'elements': [{'type': 'text', 'text': 'test'}]}]}], 'channel': 'C0CTCBRPYEB', 'event_ts': '1797574620.940079', 'channel_type': 'channel'}
     print(message)
-    cmsg=message["user"]+": "+message["text"]
+    cmsg="From user " + message["user"]+": \n"+message["text"]
     past_few_msgs.append({"role":"user","content":cmsg})
     msgs=system+list(past_few_msgs)
     r=requests.post("https://ai.hackclub.com/proxy/v1/chat/completions",json={"model":model,"messages":msgs},headers={"Authorization":"Bearer "+apikey})
