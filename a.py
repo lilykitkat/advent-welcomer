@@ -85,6 +85,11 @@ Keep replies concise and readable in a chat window.
 def handle_msg(message, say, client):
     # {'type': 'message', 'user': 'U0B2VTYER33', 'ts': '1797574620.940079', 'client_msg_id': '2a57fabc-6a4f-45f8-8b4a-42ff8e1ec546', 'text': 'test', 'team': 'T0266FRGM', 'blocks': [{'type': 'rich_text', 'block_id': 'gB9fq', 'elements': [{'type': 'rich_text_section', 'elements': [{'type': 'text', 'text': 'test'}]}]}], 'channel': 'C0CTCBRPYEB', 'event_ts': '1797574620.940079', 'channel_type': 'channel'}
     print(message)
+    global past_few_msgs
+    if message["text"].strip().lower()=="!clear":
+        past_few_msgs=deque(maxlen=50)
+        say(text="Cleared all history.")
+        return
     if message["text"].startswith("--") or message["text"].startswith("##") or message["text"].startswith(";;"): return
     cmsg="From user " + message["user"]+": \n"+message["text"]
     past_few_msgs.append({"role":"user","content":cmsg})
