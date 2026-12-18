@@ -39,7 +39,7 @@ def gen_image_url( prompt: str, resolution: str = "1K", aspect_ratio: str = "1:1
         raise RuntimeError(f"OpenRouter {r.status_code}: {r.text}")
     return r.json()["choices"][0]["message"]["images"][0]["image_url"]["url"]
 model="meta/muse-ember-1.1"
-img_model="google/gemini-3.1-flash-lite-image"
+img_model="google/gemini-nano-banana-3"
 past_few_msgs=deque(maxlen=50)
 msglock=threading.Lock()
 system = [{"role": "system", "content": """
