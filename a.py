@@ -94,11 +94,12 @@ def handle_msg(message, say, client):
     # {'type': 'message', 'user': 'U0B2VTYER33', 'ts': '1797574620.940079', 'client_msg_id': '2a57fabc-6a4f-45f8-8b4a-42ff8e1ec546', 'text': 'test', 'team': 'T0266FRGM', 'blocks': [{'type': 'rich_text', 'block_id': 'gB9fq', 'elements': [{'type': 'rich_text_section', 'elements': [{'type': 'text', 'text': 'test'}]}]}], 'channel': 'C0CTCBRPYEB', 'event_ts': '1797574620.940079', 'channel_type': 'channel'}
     print(message)
     img=""
+    thread_ts=message.get("thread_ts") # None if not in a thread
     with msglock:
         global past_few_msgs
         if message["text"].strip().lower()=="!clear":
             past_few_msgs=deque(maxlen=50)
-            say(text="Cleared all history.")
+            say(text="Cleared all history.",thread_ts=thread_ts)
             return
         if message["text"].startswith("--") or message["text"].startswith("##") or message["text"].startswith(";;"): return
         cmsg="From user " + message["user"]+": \n"+message["text"]
@@ -111,9 +112,9 @@ def handle_msg(message, say, client):
         print(rj)
         past_few_msgs.append(rj["message"])
         if not img:
-            say(txt)
+            say(txt,thread_ts=thread_ts)
         else:
-            say(text="\n\n_an image is being generated, please wait_",blocks=[
+            say(text="\n\n_an image is being generated, please wait_",thread_ts=thread_ts,blocks=[
     {"type": "section", "text": {"type": "mrkdwn", "text": txt}},
     {"type": "context", "elements": [{"type": "mrkdwn", "text": "_an image is being generated, please wait._"}]},
             ])
@@ -123,6 +124,7 @@ def handle_msg(message, say, client):
         ext="png" if "image/png" in header else "jpg"
         client.files_upload_v2(
             channel=message["channel"],
+            thread_ts=thread_ts,
             content=base64.b64decode(data),
             filename=f"image.{ext}",
             alt_txt=img[:1000],
