@@ -3,6 +3,7 @@ import base64
 import os
 from dotenv import load_dotenv
 import re
+import threading
 load_dotenv(override=True)
 from slack_bolt import App
 app = App(token=os.environ.get("SLACK_BOT_TOKEN"))
@@ -37,6 +38,7 @@ def gen_image_url( prompt: str, resolution: str = "1K", aspect_ratio: str = "1:1
 model="meta/muse-ember-1.1"
 img_model="google/gemini-3.1-flash-lite-image"
 past_few_msgs=deque(maxlen=50)
+msglock=threading.Lock()
 system = [{"role": "system", "content": """
 You are Advent Welcomer Thingy, an AI assistant that lives in a Slack workspace. You were made by Lily (<@U0B2VTYER33>).
 
@@ -85,37 +87,31 @@ Keep replies concise and readable in a chat window.
 def handle_msg(message, say, client):
     # {'type': 'message', 'user': 'U0B2VTYER33', 'ts': '1797574620.940079', 'client_msg_id': '2a57fabc-6a4f-45f8-8b4a-42ff8e1ec546', 'text': 'test', 'team': 'T0266FRGM', 'blocks': [{'type': 'rich_text', 'block_id': 'gB9fq', 'elements': [{'type': 'rich_text_section', 'elements': [{'type': 'text', 'text': 'test'}]}]}], 'channel': 'C0CTCBRPYEB', 'event_ts': '1797574620.940079', 'channel_type': 'channel'}
     print(message)
-    global past_few_msgs
-    if message["text"].strip().lower()=="!clear":
-        past_few_msgs=deque(maxlen=50)
-        say(text="Cleared all history.")
-        return
-    if message["text"].startswith("--") or message["text"].startswith("##") or message["text"].startswith(";;"): return
-    cmsg="From user " + message["user"]+": \n"+message["text"]
-    past_few_msgs.append({"role":"user","content":cmsg})
-    msgs=system+list(past_few_msgs)
-    r=requests.post("https://ai.hackclub.com/proxy/v1/chat/completions",json={"model":model,"messages":msgs},headers={"Authorization":"Bearer "+apikey})
-    r.raise_for_status()
-    rj=r.json()["choices"][0]
-    img,txt = parse_response(rj[ "message" ][ "content" ])
-    print(rj)
-    past_few_msgs.append(rj["message"])
-    if not img:
-        say(txt)
-    else:
-        say(text=txt)
-        say(text="\n\n_an image is being generated, please wait_",blocks=[
-            {
-                "type": "context",
-                "elements": [
-                    {
-                        "type": "mrkdwn",
-                        "text": "an image is being generated, please wait."
-                        }
-                    ]
-                }
-            ]
-            )
+    img=""
+    with msglock:
+        global past_few_msgs
+        if message["text"].strip().lower()=="!clear":
+            past_few_msgs=deque(maxlen=50)
+            say(text="Cleared all history.")
+            return
+        if message["text"].startswith("--") or message["text"].startswith("##") or message["text"].startswith(";;"): return
+        cmsg="From user " + message["user"]+": \n"+message["text"]
+        past_few_msgs.append({"role":"user","content":cmsg})
+        msgs=system+list(past_few_msgs)
+        r=requests.post("https://ai.hackclub.com/proxy/v1/chat/completions",json={"model":model,"messages":msgs},headers={"Authorization":"Bearer "+apikey})
+        r.raise_for_status()
+        rj=r.json()["choices"][0]
+        img,txt = parse_response(rj[ "message" ][ "content" ])
+        print(rj)
+        past_few_msgs.append(rj["message"])
+        if not img:
+            say(txt)
+        else:
+            say(text="\n\n_an image is being generated, please wait_",blocks=[
+    {"type": "section", "text": {"type": "mrkdwn", "text": txt}},
+    {"type": "context", "elements": [{"type": "mrkdwn", "text": "_an image is being generated, please wait._"}]},
+            ])
+    if img:
         # the API returns a data: URL, which slack can't embed, so upload the bytes
         header,data=gen_image_url(img).split(",",1)
         ext="png" if "image/png" in header else "jpg"
