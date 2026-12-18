@@ -28,7 +28,7 @@ def gen_image_url( prompt: str, resolution: str = "1K", aspect_ratio: str = "1:1
             "https://ai.hackclub.com/proxy/v1/chat/completions",
             headers={"Authorization": f"Bearer {apikey}"},
             json={
-                "model": "google/gemini-3.1-flash-lite-image",
+                "model": img_model,
                 "messages": [{"role": "user", "content": prompt}],
                 "modalities": ["image", "text"],
                 "image_config": {"aspect_ratio": aspect_ratio, "image_size": resolution},
