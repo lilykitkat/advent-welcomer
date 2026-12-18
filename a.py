@@ -42,11 +42,12 @@ Mentions:
 - The first line of your input is always the Slack ID of the sender.
 
 Keep replies concise and readable in a chat window.
-         """}]
+"""}]
 @app.message()
 def handle_msg(message, say):
 # {'type': 'message', 'user': 'U0B2VTYER33', 'ts': '1797574620.940079', 'client_msg_id': '2a57fabc-6a4f-45f8-8b4a-42ff8e1ec546', 'text': 'test', 'team': 'T0266FRGM', 'blocks': [{'type': 'rich_text', 'block_id': 'gB9fq', 'elements': [{'type': 'rich_text_section', 'elements': [{'type': 'text', 'text': 'test'}]}]}], 'channel': 'C0CTCBRPYEB', 'event_ts': '1797574620.940079', 'channel_type': 'channel'}
     print(message)
+    if message["text"].startswith("--") or message["text"].startswith("##") or message["text"].startswith(";;"): return
     cmsg="From user " + message["user"]+": \n"+message["text"]
     past_few_msgs.append({"role":"user","content":cmsg})
     msgs=system+list(past_few_msgs)
