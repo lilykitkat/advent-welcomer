@@ -121,7 +121,12 @@ def handle_msg(message, say, client):
             ])
     if img:
         # the API returns a data: URL, which slack can't embed, so upload the bytes
-        header,data=gen_image_url(img).split(",",1)
+        header,data=[0,0]
+        try:
+            header,data=gen_image_url(img).split(",",1)
+        except Exception as e:
+            say("An error happened:\n```\n" + str(e)+ "\n```\nHCAI credits likely ran out.")
+            return
         ext="png" if "image/png" in header else "jpg"
         client.files_upload_v2(
             channel=message["channel"],
